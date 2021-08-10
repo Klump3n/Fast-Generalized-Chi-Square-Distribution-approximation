@@ -1,0 +1,77 @@
+#! /usr/bin/env python3
+import numpy as np
+from matplotlib import pyplot as plt
+
+import sys
+sys.path.append("..")
+import GenChi2 as GX2
+
+
+if __name__ == "__main__":
+    NN = np.load("acc_data/N.npy")
+
+    for N in NN[:4]:
+        # if not N == 3:
+        #     continue
+
+        mu = np.load("acc_data/N_{}_mu.npy".format(N))
+        Sigma = np.load("acc_data/N_{}_Sigma.npy".format(N))
+        A = np.load("acc_data/N_{}_A.npy".format(N))
+        # weights = np.load("acc_data/N_{}_weights.npy".format(N))
+        # noncentralities = np.load("acc_data/N_{}_noncentralities.npy".format(N))
+
+        imhof_t = np.load("acc_data/N_{}_tvals.npy".format(N))
+        imhof_data = np.load("acc_data/N_{}_imhofvals.npy".format(N))
+
+        ls = np.linspace(imhof_t[0], imhof_t[-1], 101)
+
+        fig, ax = plt.subplots(3)
+
+        plt.suptitle(
+            "Ha/Provost approximation to Gen Chi2 with len(X) = {}".format(N)
+        )
+
+        for d in [1, 3, 5, 10]:
+            gx2 = GX2.GX2(mu, Sigma, A, d=d)
+            cdf = gx2.cdf(ls)
+            ax[0].plot(ls, cdf, label="d = {}".format(d))
+
+        ax[0].set_ylabel("cdf")
+        ax[0].plot(
+            imhof_t,
+            imhof_data,
+            marker="+",
+            ls="",
+            label="Davies; RelTol = 1e-4",
+        )
+        ax[0].legend(loc="best")
+
+        ls = np.linspace(imhof_t[0], imhof_t[-1], 11)
+
+        for d in [1, 3, 5, 10]:
+            gx2 = GX2.GX2(mu, Sigma, A, d=d)
+            cdf = gx2.cdf(ls)
+            ax[1].plot(
+                ls,
+                np.abs(cdf - imhof_data),
+                label="d = {}".format(d),
+                marker="+",
+                ls="",
+            )
+        ax[1].set_ylabel("abs. difference")
+        ax[1].set_yscale("log")
+
+        for d in [1, 3, 5, 10]:
+            gx2 = GX2.GX2(mu, Sigma, A, d=d)
+            cdf = gx2.cdf(ls)
+            ax[2].plot(
+                ls,
+                np.abs(cdf - imhof_data) / imhof_data,
+                label="d = {}".format(d),
+                marker="+",
+                ls="",
+            )
+        ax[2].set_ylabel("rel. difference")
+        ax[2].set_yscale("log")
+
+        plt.show()
