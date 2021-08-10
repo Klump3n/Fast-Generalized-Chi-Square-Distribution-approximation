@@ -8,6 +8,8 @@ sys.path.append("..")
 import GenChi2 as GX2
 
 
+print("THIS DOES NOT WORK YET")
+
 def calc_approx(t, K, lamb):
     """Approximation according to Uhrenholt (or rather M. Sankaran).
 

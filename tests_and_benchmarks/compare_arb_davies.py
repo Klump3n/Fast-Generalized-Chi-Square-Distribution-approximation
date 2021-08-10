@@ -25,7 +25,6 @@ if __name__ == "__main__":
         print("Sigma = {}".format(Sigma))
         print("A = {}".format(A))
 
-
         imhof_t = np.load("arb_acc_data/N_{}_tvals.npy".format(N))
         imhof_data = np.load("arb_acc_data/N_{}_imhofvals.npy".format(N))
 
