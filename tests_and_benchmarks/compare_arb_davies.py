@@ -30,7 +30,7 @@ if __name__ == "__main__":
 
         ls = np.linspace(imhof_t[0], imhof_t[-1], 101)
 
-        fig, ax = plt.subplots(3)
+        fig, ax = plt.subplots(4)
 
         plt.suptitle(
             "Ha/Provost approximation to Gen Chi2 with len(X) = {}".format(N)
@@ -51,32 +51,40 @@ if __name__ == "__main__":
         )
         ax[0].legend(loc="best")
 
-        ls = np.linspace(imhof_t[0], imhof_t[-1], 11)
-
         for d in [1, 3, 5, 10]:
             gx2 = GX2.GX2(mu, Sigma, A, d=d)
-            cdf = gx2.cdf(ls)
-            ax[1].plot(
-                ls,
-                np.abs(cdf - imhof_data),
-                label="d = {}".format(d),
-                marker="+",
-                ls="",
-            )
-        ax[1].set_ylabel("abs. difference")
-        ax[1].set_yscale("log")
+            pdf = gx2.pdf(ls)
+            ax[1].plot(ls, pdf, label="d = {}".format(d))
+
+        ax[1].set_ylabel("pdf")
+        ax[0].legend(loc="best")
+
+        ls = np.linspace(imhof_t[0], imhof_t[-1], 11)
 
         for d in [1, 3, 5, 10]:
             gx2 = GX2.GX2(mu, Sigma, A, d=d)
             cdf = gx2.cdf(ls)
             ax[2].plot(
                 ls,
+                np.abs(cdf - imhof_data),
+                label="d = {}".format(d),
+                marker="+",
+                ls="",
+            )
+        ax[2].set_ylabel("abs. difference")
+        ax[2].set_yscale("log")
+
+        for d in [1, 3, 5, 10]:
+            gx2 = GX2.GX2(mu, Sigma, A, d=d)
+            cdf = gx2.cdf(ls)
+            ax[3].plot(
+                ls,
                 np.abs(cdf - imhof_data) / imhof_data,
                 label="d = {}".format(d),
                 marker="+",
                 ls="",
             )
-        ax[2].set_ylabel("rel. difference")
-        ax[2].set_yscale("log")
+        ax[3].set_ylabel("rel. difference")
+        ax[3].set_yscale("log")
 
         plt.show()

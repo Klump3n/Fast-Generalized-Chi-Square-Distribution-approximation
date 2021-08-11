@@ -4,11 +4,10 @@ from scipy.stats import norm, ncx2
 from matplotlib import pyplot as plt
 
 import sys
+
 sys.path.append("..")
 import GenChi2 as GX2
 
-
-print("THIS DOES NOT WORK YET")
 
 def calc_approx(t, K, lamb):
     """Approximation according to Uhrenholt (or rather M. Sankaran).
@@ -39,91 +38,98 @@ def calc_approx(t, K, lamb):
     return res
 
 
+def compare_gx2_uhrenholt(mu, mu_std, tvec, tvec_std):
+    # for GX2
+    means = mu - tvec
+    Sigma = np.diag(mu_std ** 2)
+    A = np.diag(1 / tvec_std ** 2)
+
+    gx2 = GX2.GX2(means, Sigma, A)
+    gx2_mean, gx2_std = gx2.mean_std()
+
+    ls = np.linspace(
+        np.max([0, gx2_mean - 2 * gx2_std]), gx2_mean + 2 * gx2_std, 101
+    )
+
+    # for Uhrenholt
+    scale = len(means)
+    gamma_sq = 1 / scale * np.sum(mu_std ** 2 / tvec_std ** 2)
+    lamb = 1 / gamma_sq * np.sum((mu - tvec) ** 2 / tvec_std ** 2)
+    K = len(means)
+
+    uh_mean = gamma_sq * (K + lamb)
+    uh_std = np.sqrt(gamma_sq * (2 * (K + 2 * lamb)))
+
+    return (
+        ls,
+        gx2.cdf(ls),
+        gx2_mean,
+        gx2_std,
+        calc_approx(ls / gamma_sq, K, lamb),
+        uh_mean,
+        uh_std,
+    )
+
+
 if __name__ == "__main__":
 
-    N = 3
+    scaling = 1 + np.random.rand() * 5
+    print("mean and target vector scaling = {}".format(scaling))
 
-    m = 1.56
-    b = 3.2
+    for K in [1, 3, 10, 30, 300]:
 
-    tvec = list()
-    tunc = list()
-    mu = list()
-    sigma = list()
+        print("degrees of freedom is {}".format(K))
+        fig, ax = plt.subplots(2)
 
-    xr = np.arange(N)
-    for i in xr:
-        unc_i = np.random.rand() * 2
-        vec_i = m * i + b + np.random.normal(unc_i)
-        tunc.append(unc_i)
-        tvec.append(vec_i)
+        # case for unit uncertainties in both the GP and the measurement/target
+        # vector
+        mu = np.random.rand(K) * scaling
+        tvec = np.random.rand(K) * scaling
+        sigma = np.ones(K)
+        tunc = np.ones(K)
+        (
+            ls,
+            gx2_cdf,
+            gx2_mean,
+            gx2_std,
+            uh_cdf,
+            uh_mean,
+            uh_std,
+        ) = compare_gx2_uhrenholt(mu, sigma, tvec, tunc)
+        ax[0].set_ylabel("unity case cdf")
+        ax[0].plot(ls, gx2_cdf, label="GX2 CDF")
+        ax[0].plot(ls, uh_cdf, label="Uhrenholt CDF")
+        ax[0].legend(loc="best")
+        ax[0].set_title(
+            r"GX2: $\mu$ = {:.3f}, $\sigma$ = {:.3f}; Uhrenholt: $\mu$ = {:.3f}, $\sigma$ = {:.3f}".format(
+                gx2_mean, gx2_std, uh_mean, uh_std
+            )
+        )
 
-        sigma_i = np.random.rand() * 3
-        mu_i = m * i + b + np.random.normal(sigma_i)
-        mu.append(mu_i)
-        sigma.append(sigma_i)
+        # randomly weighted case; this scales well for small K, for large K the
+        # stdev is really heavily underestimated
+        mu = np.random.rand(K) * scaling
+        tvec = np.random.rand(K) * scaling
+        sigma = np.random.normal(size=K)
+        tunc = np.random.normal(size=K)
+        (
+            ls,
+            gx2_cdf,
+            gx2_mean,
+            gx2_std,
+            uh_cdf,
+            uh_mean,
+            uh_std,
+        ) = compare_gx2_uhrenholt(mu, sigma, tvec, tunc)
+        ax[1].set_ylabel("random weighted case cdf")
+        ax[1].plot(ls, gx2_cdf, label="GX2 CDF")
+        ax[1].plot(ls, uh_cdf, label="Uhrenholt CDF")
+        ax[1].legend(loc="best")
+        ax[1].set_title(
+            r"GX2: $\mu$ = {:.3f}, $\sigma$ = {:.3f}; Uhrenholt: $\mu$ = {:.3f}, $\sigma$ = {:.3f}".format(
+                gx2_mean, gx2_std, uh_mean, uh_std
+            )
+        )
 
-    tvec = np.asarray(tvec)
-    tunc = np.asarray(tunc)
-    mu = np.asarray(mu)
-    sigma = np.asarray(sigma)
-
-
-    # plt.errorbar(xr, tvec, tunc)
-    # plt.errorbar(xr, mu, sigma)
-    # plt.show()
-
-
-    muy = mu - tvec
-    Sigma = np.diag(sigma**2)
-    A = np.diag(tunc**-2)
-
-
-
-    # print("simple unity case")
-
-    # # mu = (np.random.rand(N) - 0.5) * 20
-    # sigma_sq = np.ones(N)
-    # Sigma = np.diag(sigma_sq)
-    # eta_sq = np.ones(N)
-    # A = np.diag(1 / eta_sq)
-
-    # scale = len(muy)
-
-    # gamma_sq = 1 / scale * np.sum(sigma_sq / eta_sq)
-    # lamb = 1 / gamma_sq * np.sum(muy**2 / eta_sq)
-    # K = len(mu)
-
-    # gx2 = hpgx2.HaPro_SC(muy, Sigma, A)
-    # mean, std = gx2.mean_std()
-    # print(mean, std)
-
-    # ls = np.linspace(0, 2 * mean, 101)
-
-    # plt.plot(ls, gx2.cdf(ls), label="GX2")
-    # plt.plot(ls, calc_approx(ls, K, lamb), label="Uhrenholt approx")
-    # plt.plot(ls, ncx2.cdf(ls, K, lamb), label="Exact NCX2")
-    # plt.legend(loc="best")
-    # plt.show()
-
-
-    print("full weighted case")
-
-    gx2 = hpgx2.HaPro_SC(muy, Sigma, A)
-    mean, std = gx2.mean_std()
-    print(mean, std)
-
-    ls = np.linspace(0, 2 * mean, 101)
-
-    plt.plot(ls, gx2.cdf(ls), label="GX2")
-
-    scale = len(muy)
-
-    gamma_sq = 1 / scale * np.sum(sigma**-2 / tunc**-2)
-    lamb = 1 / gamma_sq * np.sum(muy**2 / tunc**2)
-    K = len(muy)
-
-
-    plt.plot(ls, calc_approx(ls, K, lamb), label="Uhrenholt approx")
-    plt.legend(loc="best")
-    plt.show()
+        plt.tight_layout()
+        plt.show()
