@@ -102,8 +102,10 @@ if __name__ == "__main__":
         ax[0].plot(ls, uh_cdf, label="Uhrenholt CDF ({} DoF)".format(K))
         ax[0].legend(loc="best")
         ax[0].set_title(
-            r"GX2: $\mu$ = {:.3f}, $\sigma$ = {:.3f}; Uhrenholt: $\mu$ = {:.3f}, $\sigma$ = {:.3f}".format(
-                gx2_mean, gx2_std, uh_mean, uh_std
+            r"Gen $\chi^2$: $\mu$ = {:.3f}, $\sigma$ = {:.3f}".format(gx2_mean, gx2_std)
+            + "\n"
+            + r"Uhrenholt: $\mu$ = {:.3f}, $\sigma$ = {:.3f}".format(
+                uh_mean, uh_std
             )
         )
 
@@ -125,8 +127,10 @@ if __name__ == "__main__":
         ax[1].plot(ls, uh_cdf, label="Uhrenholt CDF ({} DoF)".format(K))
         ax[1].legend(loc="best")
         ax[1].set_title(
-            r"GX2: $\mu$ = {:.3f}, $\sigma$ = {:.3f}; Uhrenholt: $\mu$ = {:.3f}, $\sigma$ = {:.3f}".format(
-                gx2_mean, gx2_std, uh_mean, uh_std
+            r"Gen $\chi^2$: $\mu$ = {:.3f}, $\sigma$ = {:.3f}".format(gx2_mean, gx2_std)
+            + "\n"
+            + r"Uhrenholt: $\mu$ = {:.3f}, $\sigma$ = {:.3f}".format(
+                uh_mean, uh_std
             )
         )
 
