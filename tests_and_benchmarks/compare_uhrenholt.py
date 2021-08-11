@@ -68,7 +68,6 @@ def compare_gx2_uhrenholt(mu, mu_std, tvec, tvec_std):
         calc_approx(ls / gamma_sq, K, lamb),
         uh_mean,
         uh_std,
-        K,
         lamb,
         gamma_sq
     )
@@ -99,7 +98,6 @@ if __name__ == "__main__":
             uh_cdf,
             uh_mean,
             uh_std,
-            K,
             lamb,
             gamma_sq
         ) = compare_gx2_uhrenholt(mu, sigma, tvec, tunc)
@@ -116,12 +114,9 @@ if __name__ == "__main__":
                 uh_mean, uh_std
             )
         )
-        ax[0].vlines(gx2_mean, 0, 1)
-        ax[0].vlines([gx2_mean - gx2_std, gx2_mean + gx2_std], 0, 1, ls="dashed")
 
-        # print(K + lamb, np.sqrt(2 * (K + 2 * lamb)))
-        # print(gamma_sq * (K + lamb), gamma_sq * np.sqrt(2 * (K + 2 * lamb)))
-        # print(gamma_sq * (K + lamb), np.sqrt(gamma_sq * 2 * (K + 2 * lamb)))
+        # ax[0].vlines(gx2_mean, 0, 1)
+        # ax[0].vlines([gx2_mean - gx2_std, gx2_mean + gx2_std], 0, 1, ls="dashed")
 
         # randomly weighted case; this scales well for small K, for large K the
         # stdev is really heavily underestimated
@@ -135,7 +130,6 @@ if __name__ == "__main__":
             uh_cdf,
             uh_mean,
             uh_std,
-            K,
             lamb,
             gamma_sq
         ) = compare_gx2_uhrenholt(mu, sigma, tvec, tunc)
@@ -153,14 +147,10 @@ if __name__ == "__main__":
             )
         )
 
-        # print(K + lamb, np.sqrt(2 * (K + 2 * lamb)))
-        # print(gamma_sq * (K + lamb), gamma_sq * np.sqrt(2 * (K + 2 * lamb)))
-        # print(gamma_sq * (K + lamb), np.sqrt(gamma_sq * 2 * (K + 2 * lamb)))
+        # ax[1].vlines(gx2_mean, 0, 1)
+        # ax[1].vlines([gx2_mean - gx2_std, gx2_mean + gx2_std], 0, 1, ls="dashed")
 
-        # mean = gamma_sq * (K + lamb)
-        # std = gamma_sq * np.sqrt(2 * (K + 2 * lamb))
-
-        ax[1].vlines(uh_mean, 0, 1)
-        ax[1].vlines([uh_mean - uh_std, uh_mean + uh_std], 0, 1, ls="dashed")
         plt.tight_layout()
+
+        # plt.savefig("CDF_GX2_Uhrenholt_Gauss_N_{}.png".format(K))
         plt.show()
