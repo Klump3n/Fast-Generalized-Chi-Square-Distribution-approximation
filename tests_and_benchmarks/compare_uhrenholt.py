@@ -81,10 +81,11 @@ if __name__ == "__main__":
         print("degrees of freedom is {}".format(K))
         fig, ax = plt.subplots(2)
 
-        # case for unit uncertainties in both the GP and the measurement/target
-        # vector
         mu = np.random.rand(K) * scaling
         tvec = np.random.rand(K) * scaling
+
+        # case for unit uncertainties in both the GP and the measurement/target
+        # vector
         sigma = np.ones(K)
         tunc = np.ones(K)
         (
@@ -96,9 +97,9 @@ if __name__ == "__main__":
             uh_mean,
             uh_std,
         ) = compare_gx2_uhrenholt(mu, sigma, tvec, tunc)
-        ax[0].set_ylabel("unity case cdf")
-        ax[0].plot(ls, gx2_cdf, label="GX2 CDF")
-        ax[0].plot(ls, uh_cdf, label="Uhrenholt CDF")
+        ax[0].set_ylabel("CDF for unit\nuncertainties")
+        ax[0].plot(ls, gx2_cdf, label="GX2 CDF ({} DoF)".format(K))
+        ax[0].plot(ls, uh_cdf, label="Uhrenholt CDF ({} DoF)".format(K))
         ax[0].legend(loc="best")
         ax[0].set_title(
             r"GX2: $\mu$ = {:.3f}, $\sigma$ = {:.3f}; Uhrenholt: $\mu$ = {:.3f}, $\sigma$ = {:.3f}".format(
@@ -108,8 +109,6 @@ if __name__ == "__main__":
 
         # randomly weighted case; this scales well for small K, for large K the
         # stdev is really heavily underestimated
-        mu = np.random.rand(K) * scaling
-        tvec = np.random.rand(K) * scaling
         sigma = np.random.normal(size=K)
         tunc = np.random.normal(size=K)
         (
@@ -121,9 +120,9 @@ if __name__ == "__main__":
             uh_mean,
             uh_std,
         ) = compare_gx2_uhrenholt(mu, sigma, tvec, tunc)
-        ax[1].set_ylabel("random weighted case cdf")
-        ax[1].plot(ls, gx2_cdf, label="GX2 CDF")
-        ax[1].plot(ls, uh_cdf, label="Uhrenholt CDF")
+        ax[1].set_ylabel("CDF for random\nnormal uncertainties")
+        ax[1].plot(ls, gx2_cdf, label="GX2 CDF ({} DoF)".format(K))
+        ax[1].plot(ls, uh_cdf, label="Uhrenholt CDF ({} DoF)".format(K))
         ax[1].legend(loc="best")
         ax[1].set_title(
             r"GX2: $\mu$ = {:.3f}, $\sigma$ = {:.3f}; Uhrenholt: $\mu$ = {:.3f}, $\sigma$ = {:.3f}".format(
