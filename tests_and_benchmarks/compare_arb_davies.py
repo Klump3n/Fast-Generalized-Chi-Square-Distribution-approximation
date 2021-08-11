@@ -38,8 +38,12 @@ if __name__ == "__main__":
 
         for d in [1, 3, 5, 10]:
             gx2 = GX2.GX2(mu, Sigma, A, d=d)
+            gx2_mean, gx2_std = gx2.mean_std()
             cdf = gx2.cdf(ls)
             ax[0].plot(ls, cdf, label="d = {}".format(d))
+            ax[0].vlines(gx2_mean, 0, 1)
+            ax[0].vlines([gx2_mean - gx2_std, gx2_mean + gx2_std], 0, 1, ls="dashed")
+            # print("gx2 at mean value: {}".format(gx2.cdf(gx2_mean)))
 
         ax[0].set_ylabel("cdf")
         ax[0].plot(

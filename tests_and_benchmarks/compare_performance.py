@@ -10,7 +10,7 @@ if __name__ == "__main__":
 
     d = 1
 
-    print("costs of the HaProvostGChi2 implementation for d = {}".format(d))
+    print("costs of the Ha Provost Gen Chi 2 implementation for d = {}".format(d))
 
     # first instantiation to get things going
     N = 1
