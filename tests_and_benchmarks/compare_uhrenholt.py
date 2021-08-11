@@ -44,7 +44,7 @@ def compare_gx2_uhrenholt(mu, mu_std, tvec, tvec_std):
     Sigma = np.diag(mu_std ** 2)
     A = np.diag(1 / tvec_std ** 2)
 
-    gx2 = GX2.GX2(means, Sigma, A)
+    gx2 = GX2.GX2(means, Sigma, A, d=1)
     gx2_mean, gx2_std = gx2.mean_std()
 
     ls = np.linspace(
@@ -58,7 +58,7 @@ def compare_gx2_uhrenholt(mu, mu_std, tvec, tvec_std):
     K = len(means)
 
     uh_mean = gamma_sq * (K + lamb)
-    uh_std = np.sqrt(gamma_sq * (2 * (K + 2 * lamb)))
+    uh_std = gamma_sq * np.sqrt(2 * (K + 2 * lamb))
 
     return (
         ls,
@@ -68,6 +68,9 @@ def compare_gx2_uhrenholt(mu, mu_std, tvec, tvec_std):
         calc_approx(ls / gamma_sq, K, lamb),
         uh_mean,
         uh_std,
+        K,
+        lamb,
+        gamma_sq
     )
 
 
@@ -96,10 +99,15 @@ if __name__ == "__main__":
             uh_cdf,
             uh_mean,
             uh_std,
+            K,
+            lamb,
+            gamma_sq
         ) = compare_gx2_uhrenholt(mu, sigma, tvec, tunc)
         ax[0].set_ylabel("CDF for unit\nuncertainties")
         ax[0].plot(ls, gx2_cdf, label="GX2 CDF ({} DoF)".format(K))
         ax[0].plot(ls, uh_cdf, label="Uhrenholt CDF ({} DoF)".format(K))
+        ax[0].plot(ls, norm(gx2_mean, gx2_std).cdf(ls), label="Gaussian CDF ({} DoF)".format(K))
+        # ax[0].plot(ls, ncx2(K, lamb).cdf(ls/gamma_sq), label="NCX2 CDF ({} DoF)".format(K))
         ax[0].legend(loc="best")
         ax[0].set_title(
             r"Gen $\chi^2$: $\mu$ = {:.3f}, $\sigma$ = {:.3f}".format(gx2_mean, gx2_std)
@@ -108,6 +116,12 @@ if __name__ == "__main__":
                 uh_mean, uh_std
             )
         )
+        ax[0].vlines(gx2_mean, 0, 1)
+        ax[0].vlines([gx2_mean - gx2_std, gx2_mean + gx2_std], 0, 1, ls="dashed")
+
+        # print(K + lamb, np.sqrt(2 * (K + 2 * lamb)))
+        # print(gamma_sq * (K + lamb), gamma_sq * np.sqrt(2 * (K + 2 * lamb)))
+        # print(gamma_sq * (K + lamb), np.sqrt(gamma_sq * 2 * (K + 2 * lamb)))
 
         # randomly weighted case; this scales well for small K, for large K the
         # stdev is really heavily underestimated
@@ -121,10 +135,15 @@ if __name__ == "__main__":
             uh_cdf,
             uh_mean,
             uh_std,
+            K,
+            lamb,
+            gamma_sq
         ) = compare_gx2_uhrenholt(mu, sigma, tvec, tunc)
         ax[1].set_ylabel("CDF for random\nnormal uncertainties")
         ax[1].plot(ls, gx2_cdf, label="GX2 CDF ({} DoF)".format(K))
         ax[1].plot(ls, uh_cdf, label="Uhrenholt CDF ({} DoF)".format(K))
+        ax[1].plot(ls, norm(gx2_mean, gx2_std).cdf(ls), label="Gaussian CDF ({} DoF)".format(K))
+        # ax[1].plot(ls, ncx2(K, lamb).cdf(ls/gamma_sq), label="NCX2 CDF ({} DoF)".format(K))
         ax[1].legend(loc="best")
         ax[1].set_title(
             r"Gen $\chi^2$: $\mu$ = {:.3f}, $\sigma$ = {:.3f}".format(gx2_mean, gx2_std)
@@ -134,5 +153,14 @@ if __name__ == "__main__":
             )
         )
 
+        # print(K + lamb, np.sqrt(2 * (K + 2 * lamb)))
+        # print(gamma_sq * (K + lamb), gamma_sq * np.sqrt(2 * (K + 2 * lamb)))
+        # print(gamma_sq * (K + lamb), np.sqrt(gamma_sq * 2 * (K + 2 * lamb)))
+
+        # mean = gamma_sq * (K + lamb)
+        # std = gamma_sq * np.sqrt(2 * (K + 2 * lamb))
+
+        ax[1].vlines(uh_mean, 0, 1)
+        ax[1].vlines([uh_mean - uh_std, uh_mean + uh_std], 0, 1, ls="dashed")
         plt.tight_layout()
         plt.show()
