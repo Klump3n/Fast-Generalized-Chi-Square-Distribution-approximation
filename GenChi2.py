@@ -15,8 +15,9 @@ variables." REVSTAT–Statistical Journal 11.3 (2013): 231-254.
 
 """
 import numpy as np
-import scipy, scipy.special
-
+from scipy.special import factorial, gamma, gammaincc
+from scipy.integrate import quad
+from scipy.optimize import root
 
 class GX2:
     """Implements the special case for symmetric A with all eigenvalues >= 0."""
@@ -101,8 +102,8 @@ class GX2:
             out *= self._nu + i + 1 - t
         for t in range(1, k + 2):
             out /= self._nu + k + 1 - t
-        out /= scipy.special.factorial(i - k)
-        out /= scipy.special.factorial(k)
+        out /= factorial(i - k)
+        out /= factorial(k)
         return out
 
     def _L_i_nu(self, x, i):
@@ -126,19 +127,19 @@ class GX2:
         for k in range(j + 1):
             top = (
                 (-1) ** k  # should no longer be necessary?
-                * scipy.special.factorial(j)
+                * factorial(j)
                 * self._mu_X(j - k)
             )
             bottom = (
-                scipy.special.factorial(k)
-                * scipy.special.factorial(j - k)
-                * scipy.special.gamma(self._nu + j - k + 1)
+                factorial(k)
+                * factorial(j - k)
+                * gamma(self._nu + j - k + 1)
             )
             out += top / bottom
         return out
 
     def _eta_i_nu(self, i):
-        factor = scipy.special.factorial(i) / scipy.special.gamma(
+        factor = factorial(i) / gamma(
             self._nu + i + 1
         )
         out = 0
@@ -203,11 +204,41 @@ class GX2:
                 * gammafactorization
                 * (
                     1
-                    - scipy.special.gammaincc(self._nu + i + 1, y / self._beta)
+                    - gammaincc(self._nu + i + 1, y / self._beta)
                 )
             )
         return out
 
+    def EI(self, dmin):
+        """Calculates the expected improvement of the distribution for a given
+        dmin.
+
+        """
+        res = quad(self.cdf, 0, dmin)  # quad is better than quadrature
+        return res[0]
+
+    def _quantile_helper_func(self, x, Q):
+        return self.cdf(x) - Q
+
+    def quantile(self, Q):
+        """Quantile function for the distribution.
+
+        """
+        # initial value using the expectation of the distribution
+        mean = 0
+        for lambda_m, b_m in zip(self._A1_eigvals, self._b):
+            mean += lambda_m * (1 + b_m ** 2)  # 1 is for the dofs
+
+        x0 = mean
+        sol = root(self._quantile_helper_func, x0, args=Q)
+
+        return sol["x"][0]
+
+    def LCB(self, Q):
+        """Lower confidence bound. MAXIMIZE this.
+
+        """
+        return -1*self.quantile(Q)
 
 class GX2_mom_cum:
     """Moments and cumulants of a special case of the generalized chi square (GX2)
@@ -269,7 +300,7 @@ class GX2_mom_cum:
 
         out = 1
         out *= 2 ** (s - 1)
-        out *= scipy.special.factorial(s)
+        out *= factorial(s)
         out *= (
             np.sum(self._A_eigvals ** s) / s
             + self._mu.T @ mp_cache_value @ self._Amu
@@ -286,10 +317,10 @@ class GX2_mom_cum:
         out = 0
         for i in range(h):
             out += (
-                scipy.special.factorial(h - 1)
+                factorial(h - 1)
                 / (
-                    scipy.special.factorial(h - 1 - i)
-                    * scipy.special.factorial(i)
+                    factorial(h - 1 - i)
+                    * factorial(i)
                 )
                 * self.cumulants(h - i)
                 * self.moments(i)
@@ -338,6 +369,9 @@ if __name__ == "__main__":
 
     gx2 = GX2(mu, Sigma, A, d=1)
     mean, std = gx2.mean_std()
+
+    print("EI at mean = {}".format(gx2.EI(mean)))
+    print("LCB at 0.001 quantile = {}".format(gx2.LCB(0.001)))
 
     ls = np.linspace(np.max([0.0, mean - 3 * std]), mean + 3 * std, 101)
 
