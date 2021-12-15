@@ -19,6 +19,7 @@ from scipy.special import factorial, gamma, gammaincc
 from scipy.integrate import quad
 from scipy.optimize import root
 
+
 class GX2:
     """Implements the special case for symmetric A with all eigenvalues >= 0."""
 
@@ -131,17 +132,13 @@ class GX2:
                 * self._mu_X(j - k)
             )
             bottom = (
-                factorial(k)
-                * factorial(j - k)
-                * gamma(self._nu + j - k + 1)
+                factorial(k) * factorial(j - k) * gamma(self._nu + j - k + 1)
             )
             out += top / bottom
         return out
 
     def _eta_i_nu(self, i):
-        factor = factorial(i) / gamma(
-            self._nu + i + 1
-        )
+        factor = factorial(i) / gamma(self._nu + i + 1)
         out = 0
         for k in range(i + 1):
             out += self._d_i_k_nu_nogamma(i, k) * self._mu_X(k)
@@ -202,10 +199,7 @@ class GX2:
             out += (
                 self._xi_nu_k(i)
                 * gammafactorization
-                * (
-                    1
-                    - gammaincc(self._nu + i + 1, y / self._beta)
-                )
+                * (1 - gammaincc(self._nu + i + 1, y / self._beta))
             )
         return out
 
@@ -238,7 +232,8 @@ class GX2:
         """Lower confidence bound. MAXIMIZE this.
 
         """
-        return -1*self.quantile(Q)
+        return -1 * self.quantile(Q)
+
 
 class GX2_mom_cum:
     """Moments and cumulants of a special case of the generalized chi square (GX2)
@@ -263,6 +258,7 @@ class GX2_mom_cum:
                  calculated.
 
     """
+
     def __init__(self, mu, A, Sigma=None, A_eigvals=None):
         self._mu = np.asarray(mu)
         self._A = np.asarray(A)
@@ -318,10 +314,7 @@ class GX2_mom_cum:
         for i in range(h):
             out += (
                 factorial(h - 1)
-                / (
-                    factorial(h - 1 - i)
-                    * factorial(i)
-                )
+                / (factorial(h - 1 - i) * factorial(i))
                 * self.cumulants(h - i)
                 * self.moments(i)
             )
@@ -357,7 +350,7 @@ if __name__ == "__main__":
 
     N = 100
     mu = np.random.rand(N) * 2  # large numbers make the PDF unstable, CDF
-                                # seems unaffected
+    # seems unaffected
     Sigma = np.diag(np.random.rand(N))
 
     A = np.random.rand(len(mu), len(mu))
