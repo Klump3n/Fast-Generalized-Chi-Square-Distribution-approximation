@@ -36,19 +36,24 @@ class GX2:
 
         self._d = int(d)
 
-        as_eigvals, as_eigvecs = np.linalg.eig(A @ Sigma)
+        s_eigvals, s_eigvecs = np.linalg.eigh(Sigma)
+
+        inv_sigma_sqrt = (
+            s_eigvecs @ np.diag(np.sqrt(1 / s_eigvals)) @ s_eigvecs.T
+        )
+
+        sigma_sqrt = s_eigvecs @ np.diag(np.sqrt(s_eigvals)) @ s_eigvecs.T
+
+        # Use the symmetric matrix Sigma^{1/2} A Sigma^{1/2} to get orthonormal
+        # eigenvectors as required by the paper (Eq. 2.1/2.2).
+        sym_mat = sigma_sqrt @ A @ sigma_sqrt
+        as_eigvals, as_eigvecs = np.linalg.eigh(sym_mat)
 
         # inverse the ordering, largest eigenvalues first; eigenvectors are
         # unit length
         srtidx = np.argsort(as_eigvals)[::-1]
         as_eigvals = as_eigvals[srtidx]
         as_eigvecs = as_eigvecs[:, srtidx]
-
-        s_eigvals, s_eigvecs = np.linalg.eigh(Sigma)
-
-        inv_sigma_sqrt = (
-            s_eigvecs @ np.diag(np.sqrt(1 / s_eigvals)) @ s_eigvecs.T
-        )
 
         self._b = as_eigvecs.T @ inv_sigma_sqrt @ means
 
