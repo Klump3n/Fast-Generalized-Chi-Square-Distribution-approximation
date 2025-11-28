@@ -15,7 +15,7 @@ variables." REVSTAT–Statistical Journal 11.3 (2013): 231-254.
 
 """
 import numpy as np
-from scipy.special import factorial, gamma, gammaincc
+from scipy.special import factorial, gamma, gammaincc, gammaln
 from scipy.integrate import quad
 from scipy.optimize import root
 
@@ -81,6 +81,24 @@ class GX2:
             - 1
         )
 
+        # Precompute factorials and gamma values up to order d for reuse.
+        self._factorials = [factorial(i) for i in range(self._d + 1)]
+        # Gamma-related values can be unstable; use log-gamma for ratios.
+        self._gamma_nu_plus = [
+            np.exp(gammaln(self._nu + i + 1)) for i in range(self._d + 1)
+        ]
+        base_log_gamma = gammaln(self._nu + 1)
+        self._gamma_factorization = [
+            np.exp(gammaln(self._nu + i + 1) - base_log_gamma)
+            for i in range(self._d + 1)
+        ]
+
+        # Cache for derived polynomial coefficients/moments.
+        self._mu_X_cache = dict()
+        self._eta_cache = dict()
+        self._delta_cache = dict()
+        self._xi_cache = dict()
+
     def mean_std(self):
         """Returns the expectation value and standard deviation of the
         distribution.
@@ -108,8 +126,8 @@ class GX2:
             out *= self._nu + i + 1 - t
         for t in range(1, k + 2):
             out /= self._nu + k + 1 - t
-        out /= factorial(i - k)
-        out /= factorial(k)
+        out /= self._factorials[i - k]
+        out /= self._factorials[k]
         return out
 
     def _L_i_nu(self, x, i):
@@ -121,51 +139,70 @@ class GX2:
 
     def _mu_X(self, k):
         try:
-            raw_mom = self._moments_cache[k]
+            return self._mu_X_cache[k]
         except KeyError:
-            raw_mom = self._GX2_mom.moments(k)
-            self._moments_cache[k] = raw_mom
-        mom = raw_mom / self._beta ** k
-        return mom
+            try:
+                raw_mom = self._moments_cache[k]
+            except KeyError:
+                raw_mom = self._GX2_mom.moments(k)
+                self._moments_cache[k] = raw_mom
+            mom = raw_mom / self._beta ** k
+            self._mu_X_cache[k] = mom
+            return mom
 
     def _delta_j_nu(self, j):
-        out = 0
-        for k in range(j + 1):
-            top = (
-                (-1) ** k  # should no longer be necessary?
-                * factorial(j)
-                * self._mu_X(j - k)
-            )
-            bottom = (
-                factorial(k) * factorial(j - k) * gamma(self._nu + j - k + 1)
-            )
-            out += top / bottom
-        return out
+        try:
+            return self._delta_cache[j]
+        except KeyError:
+            out = 0
+            for k in range(j + 1):
+                top = (
+                    (-1) ** k  # should no longer be necessary?
+                    * self._factorials[j]
+                    * self._mu_X(j - k)
+                )
+                bottom = (
+                    self._factorials[k]
+                    * self._factorials[j - k]
+                    * self._gamma_nu_plus[j - k]
+                )
+                out += top / bottom
+            self._delta_cache[j] = out
+            return out
 
     def _eta_i_nu(self, i):
-        factor = factorial(i) / gamma(self._nu + i + 1)
-        out = 0
-        for k in range(i + 1):
-            out += self._d_i_k_nu_nogamma(i, k) * self._mu_X(k)
-        return factor * out
+        try:
+            return self._eta_cache[i]
+        except KeyError:
+            factor = self._factorials[i] / self._gamma_nu_plus[i]
+            out = 0
+            for k in range(i + 1):
+                out += self._d_i_k_nu_nogamma(i, k) * self._mu_X(k)
+            out *= factor
+            self._eta_cache[i] = out
+            return out
 
     def _xi_nu_k(self, k):
-        if k == 0:
-            out = 1
-            rng = range(2, self._d + 1)
-        if k == 1:
-            out = 0
-            rng = range(2, self._d + 1)
-        if k >= 2:
-            out = 0
-            rng = range(k, self._d + 1)
+        try:
+            return self._xi_cache[k]
+        except KeyError:
+            if k == 0:
+                out = 1
+                rng = range(2, self._d + 1)
+            elif k == 1:
+                out = 0
+                rng = range(2, self._d + 1)
+            else:
+                out = 0
+                rng = range(k, self._d + 1)
 
-        for i in rng:
-            tmp = 1
-            tmp *= self._eta_i_nu(i)
-            tmp *= self._d_i_k_nu_nogamma(i, k)
-            out += tmp
-        return out
+            for i in rng:
+                tmp = 1
+                tmp *= self._eta_i_nu(i)
+                tmp *= self._d_i_k_nu_nogamma(i, k)
+                out += tmp
+            self._xi_cache[k] = out
+            return out
 
     def pdf(self, y):
         """Approximate probability density function (PDF) for the quadratic form.
@@ -194,16 +231,11 @@ class GX2:
         out = 0
         for i in range(self._d + 1):
 
-            # factoring out the gammas makes this a lot more stable
-            gammafactorization = 1
-            for j in range(1, i + 1):
-                gammafactorization *= self._nu + i + 1 - j
-
             # the incomplete gamma function is implemented different to what eq
             # 3.13 expects, so there is a small difference in the code
             out += (
                 self._xi_nu_k(i)
-                * gammafactorization
+                * self._gamma_factorization[i]
                 * (1 - gammaincc(self._nu + i + 1, y / self._beta))
             )
         return out
