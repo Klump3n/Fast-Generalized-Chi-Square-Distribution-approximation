@@ -32,6 +32,11 @@ def test_example_one_beta_nu_match_paper():
         (0.05, 5.04193, 5e-3),  # small-m tail is the hardest; allow looser tol
         (0.50, 20.0400, 3e-3),
         (0.95, 61.8999, 3e-3),
+        # Tail quantiles from Table 2 (Example 1, d=14)
+        (0.0001, 0.491026, 2e-4),
+        (0.001, 1.09778, 2e-4),
+        (0.999, 132.317, 1e-4),
+        (0.9999, 173.764, 1e-4),
     ],
 )
 def test_example_one_cdf_hits_paper_quantiles(prob, quantile, atol):
@@ -97,6 +102,61 @@ def test_noncentral_identity_matches_ncx2_cdf():
     xs = np.linspace(0.1, target.mean() + target.std(), 5)
     for x in xs:
         assert gx2.cdf(x) == pytest.approx(target.cdf(x), rel=0.05, abs=5e-3)
+
+
+def test_ncx2_accuracy_improves_with_d():
+    """Illustrate accuracy regions vs d against known ncx2 reference."""
+    mu = np.array([0.5, 1.0, 1.5])
+    Sigma = np.eye(len(mu))
+    A = np.eye(len(mu))
+    df = len(mu)
+    ncp = np.linalg.norm(mu) ** 2
+    from scipy.stats import ncx2
+
+    target = ncx2(df=df, nc=ncp)
+    xs = np.linspace(0.1, target.mean() + target.std(), 20)
+
+    errs = []
+    for d in [1, 3, 6, 10]:
+        gx2 = GX2.GX2(mu, Sigma, A, d=d)
+        approx = gx2.cdf(xs)
+        err = np.abs(approx - target.cdf(xs)).max()
+        errs.append(err)
+
+    # Higher d reduces the max error; show coarse vs tighter bands.
+    assert errs[0] > 0.01  # d=1 is coarse
+    assert errs[-1] < 0.005  # d=10 is much tighter
+    assert all(later <= earlier for earlier, later in zip(errs, errs[1:]))
+
+
+def test_example_one_accuracy_vs_d_paper_quantiles():
+    """Example 1: show error shrinking with d at paper's tabulated quantiles."""
+    mu, Sigma, A = _example_one()
+    quantiles = {
+        0.05: 5.04193,
+        0.50: 20.0400,
+        0.95: 61.8999,
+        0.0001: 0.491026,
+        0.001: 1.09778,
+        0.999: 132.317,
+        0.9999: 173.764,
+    }
+
+    def max_err_for_d(d):
+        gx2 = GX2.GX2(mu, Sigma, A, d=d)
+        errs = [
+            abs(gx2.cdf(x) - p) for p, x in quantiles.items()
+        ]
+        return max(errs)
+
+    err_d1 = max_err_for_d(1)
+    err_d5 = max_err_for_d(5)
+    err_d10 = max_err_for_d(10)
+
+    assert err_d1 > 0.01  # coarse
+    assert err_d5 < err_d1
+    assert err_d10 < err_d5
+    assert err_d10 < 0.003  # tight enough for paper's d=10+ regime
 
 
 def test_cumulants_use_a_sigma_product_not_a_alone():
