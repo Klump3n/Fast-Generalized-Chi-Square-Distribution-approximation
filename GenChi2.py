@@ -279,7 +279,7 @@ class GX2_mom_cum:
     We consider the quadratic form Q = X.T @ A @ X, where X is a vector of
     Gaussian random variables,
 
-    X \tilde \mathcal{N} (\vec{mu}, Sigma),
+    X \\tilde \\mathcal{N} (\\vec{mu}, Sigma),
 
     with \vec{mu} a vector of means of the random variables and Sigma the
     corresponding covariance matrix. Further, A is a weight matrix for the
