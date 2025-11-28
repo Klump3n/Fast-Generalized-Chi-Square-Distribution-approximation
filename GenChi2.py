@@ -83,13 +83,13 @@ class GX2:
 
         # Precompute factorials and gamma values up to order d for reuse.
         self._factorials = [factorial(i) for i in range(self._d + 1)]
-        # Gamma-related values can be unstable; use log-gamma for ratios.
-        self._gamma_nu_plus = [
-            np.exp(gammaln(self._nu + i + 1)) for i in range(self._d + 1)
-        ]
+        self._log_factorials = [gammaln(i + 1) for i in range(self._d + 1)]
+        # Gamma-related values can be unstable; keep differences in log-space.
         base_log_gamma = gammaln(self._nu + 1)
         self._gamma_factorization = [
-            np.exp(gammaln(self._nu + i + 1) - base_log_gamma)
+            np.exp(
+                np.clip(gammaln(self._nu + i + 1) - base_log_gamma, -700, 700)
+            )
             for i in range(self._d + 1)
         ]
 
@@ -102,7 +102,7 @@ class GX2:
         self._pdf_prefactor = (
             1
             / self._beta
-            * np.float_power(1 / self._beta, self._nu)
+            * np.exp(np.clip(-self._nu * np.log(self._beta), -700, 700))
         )
 
     def mean_std(self):
@@ -168,17 +168,17 @@ class GX2:
         except KeyError:
             out = 0
             for k in range(j + 1):
-                top = (
-                    (-1) ** k  # should no longer be necessary?
-                    * self._factorials[j]
-                    * self._mu_X(j - k)
+                mu = self._mu_X(j - k)
+                if mu <= 0:
+                    continue
+                sign = (-1) ** k  # should no longer be necessary?
+                log_top = self._log_factorials[j] + np.log(mu)
+                log_bottom = (
+                    self._log_factorials[k]
+                    + self._log_factorials[j - k]
+                    + gammaln(self._nu + j - k + 1)
                 )
-                bottom = (
-                    self._factorials[k]
-                    * self._factorials[j - k]
-                    * self._gamma_nu_plus[j - k]
-                )
-                out += top / bottom
+                out += sign * np.exp(log_top - log_bottom)
             self._delta_cache[j] = out
             return out
 
@@ -186,7 +186,13 @@ class GX2:
         try:
             return self._eta_cache[i]
         except KeyError:
-            factor = self._factorials[i] / self._gamma_nu_plus[i]
+            factor = np.exp(
+                np.clip(
+                    self._log_factorials[i] - gammaln(self._nu + i + 1),
+                    -700,
+                    700,
+                )
+            )
             out = 0
             for k in range(i + 1):
                 out += self._d_i_k_nu_nogamma(i, k) * self._mu_X(k)
