@@ -203,3 +203,22 @@ def test_matches_davies_reference_n1():
     # Absolute error stays small across tabulated points.
     abs_err = np.abs(approx - imhof)
     assert np.all(abs_err < 3e-3)
+
+
+def test_accuracy_improves_with_higher_d():
+    """Approximation error should shrink as d increases (using N=1 reference)."""
+    base = Path(__file__).resolve().parent.parent / "tests_and_benchmarks" / "acc_data"
+    mu = np.load(base / "N_1_mu.npy")
+    Sigma = np.load(base / "N_1_Sigma.npy")
+    A = np.load(base / "N_1_A.npy")
+    tvals = np.load(base / "N_1_tvals.npy")
+    imhof = np.load(base / "N_1_imhofvals.npy")
+
+    low = GX2.GX2(mu, Sigma, A, d=1).cdf(tvals)
+    high = GX2.GX2(mu, Sigma, A, d=8).cdf(tvals)
+
+    low_err = np.abs(low - imhof).max()
+    high_err = np.abs(high - imhof).max()
+
+    # Higher d should not make the approximation worse; allow tiny slack.
+    assert high_err <= low_err * 1.01 + 1e-6
