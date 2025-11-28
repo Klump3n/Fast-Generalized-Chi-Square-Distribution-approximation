@@ -274,10 +274,15 @@ class GX2_mom_cum:
             self._Sigma = np.asarray(Sigma)
 
         if A_eigvals is None:
-            if np.allclose(A, A.T, rtol=1e-10):
-                self._A_eigvals = np.linalg.eigvalsh(self._A)
+            if Sigma is None:
+                # Sigma = I so AΣ = A; use symmetric eigvals when applicable
+                if np.allclose(A, A.T, rtol=1e-10):
+                    self._A_eigvals = np.linalg.eigvalsh(self._A)
+                else:
+                    self._A_eigvals = np.linalg.eigvals(self._A)
             else:
-                self._A_eigvals = np.linalg.eigvals(self._A)
+                # general case: eigenvalues of AΣ drive cumulants (Eq. 2.4)
+                self._A_eigvals = np.linalg.eigvals(self._A @ self._Sigma)
         else:
             self._A_eigvals = np.asarray(A_eigvals)
 

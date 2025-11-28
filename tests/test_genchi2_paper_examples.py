@@ -99,6 +99,23 @@ def test_noncentral_identity_matches_ncx2_cdf():
         assert gx2.cdf(x) == pytest.approx(target.cdf(x), rel=0.05, abs=5e-3)
 
 
+def test_cumulants_use_a_sigma_product_not_a_alone():
+    """Cumulants should incorporate Sigma via eigenvalues of AΣ (Eq. 2.4)."""
+    mu = np.zeros(2)
+    A = np.diag([1.0, 2.0])
+    Sigma = np.diag([3.0, 4.0])  # not identity, so AΣ differs from A
+
+    momcum = GX2.GX2_mom_cum(mu, A, Sigma)
+
+    # Expected cumulant uses eigenvalues of AΣ = diag([3, 8])
+    eig_as = np.array([3.0, 8.0])
+    for s in range(1, 4):
+        expected = (2 ** (s - 1)) * float(__import__("math").factorial(s)) * (
+            np.sum(eig_as**s) / s
+        )
+        assert momcum.cumulants(s) == pytest.approx(expected, rel=1e-12, abs=1e-12)
+
+
 def test_cdf_monotone_and_bounds():
     """CDF should be non-decreasing with sensible endpoints."""
     mu = np.zeros(3)
