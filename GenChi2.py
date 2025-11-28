@@ -98,6 +98,12 @@ class GX2:
         self._eta_cache = dict()
         self._delta_cache = dict()
         self._xi_cache = dict()
+        self._laguerre_coeffs = dict()
+        self._pdf_prefactor = (
+            1
+            / self._beta
+            * np.float_power(1 / self._beta, self._nu)
+        )
 
     def mean_std(self):
         """Returns the expectation value and standard deviation of the
@@ -132,9 +138,15 @@ class GX2:
 
     def _L_i_nu(self, x, i):
         """This is ALMOST, but NOT quite, the generalized Laguerre polynomial."""
+        try:
+            coeffs = self._laguerre_coeffs[i]
+        except KeyError:
+            coeffs = [self._d_i_k_nu_nogamma(i, k) for k in range(i + 1)]
+            self._laguerre_coeffs[i] = coeffs
+        # Horner-like evaluation for stability
         out = 0
-        for k in range(i + 1):
-            out += self._d_i_k_nu_nogamma(i, k) * x ** k
+        for c in reversed(coeffs):
+            out = out * x + c
         return out
 
     def _mu_X(self, k):
@@ -210,11 +222,8 @@ class GX2:
         The PDF is a little but unstable for large numbers.
 
         """
-        factor = (
-            1
-            / self._beta
-            * np.float_power(y / self._beta, self._nu)
-            * np.exp(-y / self._beta)
+        factor = self._pdf_prefactor * np.float_power(y, self._nu) * np.exp(
+            -y / self._beta
         )
         out = 0
         for j in range(self._d + 1):
